@@ -12,8 +12,9 @@ const recordRoutes = require('./routes/records');
 const doctorRoutes = require('./routes/doctors');
 const symptomRoutes = require('./routes/symptoms');
 const mealRoutes = require('./routes/meals');
-const chatbotRoutes = require('./routes/chatbot'); 
+const chatbotRoutes = require('./routes/chatbot');
 const medisageRoutes = require('./routes/medisageRoutes');
+const prescriptionRoutes = require('./routes/prescription'); // New route for prescriptions
 
 const app = express();
 const PORT = process.env.PORT || 8001;
@@ -34,8 +35,9 @@ app.use('/api/records', recordRoutes);
 app.use('/api/doctors', doctorRoutes);
 app.use('/api/symptoms', symptomRoutes);
 app.use('/api/meals', mealRoutes);
-app.use('/api/chatbot', chatbotRoutes); 
+app.use('/api/chatbot', chatbotRoutes);
 app.use('/api/medisage', medisageRoutes);
+app.use('/api/prescription', prescriptionRoutes); // Register the new prescription route
 
 // --- Database Connection ---
 mongoose.connect(process.env.MONGODB_URI)

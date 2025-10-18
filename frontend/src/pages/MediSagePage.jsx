@@ -2,63 +2,72 @@ import React, { useState } from 'react';
 import axios from 'axios';
 import MediSageUpload from '../components/medisage/MediSageUpload';
 import MediSageResults from '../components/medisage/MediSageResults';
+import HealthMateChatbot from '../components/HealthMateChatbot';
 
 const MediSagePage = () => {
-  const [results, setResults] = useState(null);
+  const [analysisResult, setAnalysisResult] = useState(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [error, setError] = useState('');
-  const [analysisType, setAnalysisType] = useState(''); // To pass to results component
+  const [error, setError] = useState(null);
 
   const handleAnalyze = async (file, type) => {
     setIsLoading(true);
-    setError('');
-    setResults(null);
-    setAnalysisType(type);
+    setError(null);
+    setAnalysisResult(null);
 
     const formData = new FormData();
-    // The key ('image' or 'report') must match what Multer expects on the backend
-    const fieldName = type === 'image' ? 'image' : 'report';
+    let endpoint = '';
+    let fieldName = '';
+
+    switch (type) {
+      case 'image':
+        fieldName = 'image';
+        endpoint = '/api/medisage/analyze-image';
+        break;
+      case 'report':
+        fieldName = 'report';
+        endpoint = '/api/medisage/analyze-report';
+        break;
+      case 'prescription':
+        fieldName = 'prescription';
+        endpoint = '/api/prescription/analyze';
+        break;
+      default:
+        setError('Invalid analysis type selected.');
+        setIsLoading(false);
+        return;
+    }
+
     formData.append(fieldName, file);
 
-    const endpoint = type === 'image' ? '/api/medisage/analyze-image' : '/api/medisage/analyze-report';
-    
+    const fullUrl = `${process.env.REACT_APP_API_URL || 'http://localhost:8001'}${endpoint}`;
+
     try {
-      const response = await axios.post(endpoint, formData, {
+      const response = await axios.post(fullUrl, formData, {
         headers: {
           'Content-Type': 'multipart/form-data',
         },
+        withCredentials: true,
       });
-      setResults(response.data);
+      setAnalysisResult({ ...response.data, type });
     } catch (err) {
-      const errorMessage = err.response?.data?.message || 'An unexpected error occurred. Please try again.';
+      // DEFINITIVE FIX: Capture and set the specific error message from the backend
+      const errorMessage = err.response && err.response.data && err.response.data.message
+        ? err.response.data.message
+        : 'An unexpected network error occurred. Please try again.';
       setError(errorMessage);
     } finally {
       setIsLoading(false);
     }
   };
 
-  const handleReset = () => {
-    setResults(null);
-    setError('');
-    setAnalysisType('');
-  };
-
   return (
-    <div className="min-h-screen bg-gray-50 flex flex-col items-center justify-center p-4">
-      <div className="w-full">
-        {error && (
-          <div className="max-w-2xl mx-auto bg-red-100 border border-red-400 text-red-700 px-4 py-3 rounded-lg relative mb-4" role="alert">
-            <strong className="font-bold">Error: </strong>
-            <span className="block sm:inline">{error}</span>
-          </div>
-        )}
-        
-        {!results ? (
-          <MediSageUpload onAnalyze={handleAnalyze} isLoading={isLoading} />
-        ) : (
-          <MediSageResults results={results} analysisType={analysisType} onReset={handleReset} />
-        )}
+    <div className="bg-gray-50 min-h-screen">
+      <div className="container mx-auto px-4 py-8">
+        <MediSageUpload onAnalyze={handleAnalyze} isLoading={isLoading} />
+        {/* Pass both result and error to the results component */}
+        <MediSageResults result={analysisResult} error={error} />
       </div>
+      <HealthMateChatbot />
     </div>
   );
 };

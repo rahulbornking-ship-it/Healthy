@@ -54,7 +54,7 @@ async function analyzeRadiologyImage(imagePath) {
     const feeds = { [session.inputNames[0]]: inputTensor };
     const results = await session.run(feeds);
     
-    const outputTensor = results[session.inputNames[0]];
+    const outputTensor = results[session.outputNames[0]];
     const outputData = outputTensor.data;
 
     // --- DIAGNOSTIC LOGGING ---
@@ -63,17 +63,26 @@ async function analyzeRadiologyImage(imagePath) {
     console.log('-----------------------------');
     
     const labels = ['Anomaly Detected', 'Normal'];
-    
-    const probabilities = Array.from(outputData);
-    const maxConfidence = Math.max(...probabilities);
-    const maxIndex = probabilities.indexOf(maxConfidence);
+    const threshold = 0.5;
 
-    const prediction = labels[maxIndex];
-    const confidence = parseFloat(maxConfidence).toFixed(4);
+    // Get the single probability score from the model's output
+    const anomalyScore = outputData[0];
+
+    let prediction;
+    let confidence;
+
+    // Interpret the single score based on the threshold
+    if (anomalyScore > threshold) {
+      prediction = labels[0]; // 'Anomaly Detected'
+      confidence = anomalyScore;
+    } else {
+      prediction = labels[1]; // 'Normal'
+      confidence = 1 - anomalyScore;
+    }
 
     return {
       prediction,
-      confidence: Number(confidence),
+      confidence: parseFloat(confidence.toFixed(4)),
       heatmap: "Heatmap generation is a model-specific advanced feature."
     };
   } catch (error) {

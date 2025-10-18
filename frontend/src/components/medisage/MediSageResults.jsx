@@ -1,84 +1,94 @@
 import React from 'react';
-import { FiBarChart2, FiHelpCircle, FiFileText, FiRefreshCw } from 'react-icons/fi';
+import { FiCheckCircle, FiHelpCircle, FiFileText, FiAlertTriangle, FiXCircle } from 'react-icons/fi';
 
-const MediSageResults = ({ results, analysisType, onReset }) => {
-  if (!results) return null;
-
-  // Component for displaying Report Analysis results
-  const ReportResults = () => (
-    <>
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-700 flex items-center mb-2">
-          <FiFileText className="mr-2 text-blue-500" /> AI-Generated Summary
-        </h3>
-        <p className="text-gray-600 bg-blue-50 p-4 rounded-lg border border-blue-200">
-          {results.analysis.summary}
-        </p>
+const MediSageResults = ({ result, error }) => {
+  // DEFINITIVE FIX: Prioritize rendering the error message if it exists.
+  if (error) {
+    return (
+      <div className="mt-8 w-full max-w-4xl mx-auto bg-red-50 p-6 rounded-xl shadow-lg border border-red-200 animate-fade-in">
+        <div className="flex items-center mb-3">
+          <FiXCircle className="h-6 w-6 text-red-500 mr-3" />
+          <h3 className="text-xl font-semibold text-red-700">Analysis Failed</h3>
+        </div>
+        <p className="text-red-600">{error}</p>
       </div>
+    );
+  }
 
-      <div className="mb-6">
-        <h3 className="text-lg font-semibold text-gray-700 flex items-center mb-2">
-          <FiHelpCircle className="mr-2 text-green-500" /> Questions to Ask Your Doctor
-        </h3>
-        <ul className="list-disc list-inside space-y-2 bg-green-50 p-4 rounded-lg border border-green-200">
-          {results.analysis.questions.map((q, index) => (
-            <li key={index} className="text-gray-700">{q}</li>
-          ))}
-        </ul>
-      </div>
+  if (!result) {
+    return null;
+  }
 
-      <div>
-        <h3 className="text-lg font-semibold text-gray-700 flex items-center mb-2">
-          <FiFileText className="mr-2 text-gray-500" /> Extracted Text
-        </h3>
-        <p className="text-sm text-gray-500 bg-gray-100 p-4 rounded-lg border h-40 overflow-y-auto">
-          {results.originalText}
-        </p>
-      </div>
-    </>
-  );
+  const { analysis, extractedText, results, type } = result;
 
-  // Component for displaying Image Analysis results
-  const ImageResults = () => (
-    <>
-      <div className="text-center mb-6">
-        <h3 className="text-xl font-bold text-gray-800">Analysis Complete</h3>
-      </div>
-      <div className="bg-gray-50 p-6 rounded-xl border grid grid-cols-1 md:grid-cols-2 gap-6">
-        <div className="flex flex-col items-center justify-center">
-          <p className="text-sm font-medium text-gray-500 mb-2">AI Prediction</p>
-          <p className={`text-2xl font-bold px-4 py-2 rounded-full ${results.prediction === 'Anomaly Detected' ? 'bg-red-100 text-red-800' : 'bg-green-100 text-green-800'}`}>
-            {results.prediction}
+  if (type === 'image' && results) {
+    return (
+      <div className="mt-8 w-full max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200 animate-fade-in">
+        <h2 className="text-2xl font-bold text-gray-800 text-center mb-6">Radiology Analysis Results</h2>
+        <div className="text-center">
+          <div className="flex items-center justify-center mb-3">
+            <FiCheckCircle className="h-8 w-8 text-green-500 mr-3" />
+            <h3 className="text-2xl font-semibold text-gray-700">{results.prediction}</h3>
+          </div>
+          <p className="text-lg text-gray-600">
+            Confidence: <span className="font-bold">{(results.confidence * 100).toFixed(2)}%</span>
           </p>
         </div>
-        <div className="flex flex-col items-center justify-center">
-          <p className="text-sm font-medium text-gray-500 mb-2">Confidence Score</p>
-          <div className="flex items-center space-x-2">
-             <FiBarChart2 className="text-blue-500" size={24} />
-             <p className="text-2xl font-bold text-blue-800">
-               {(results.confidence * 100).toFixed(2)}%
-             </p>
-          </div>
-        </div>
       </div>
-       <p className="text-xs text-center text-gray-500 mt-4">
-        {results.heatmap}
-      </p>
-    </>
-  );
+    );
+  }
+  
+  const hasAnalysis = analysis && analysis.summary && analysis.summary.length > 0;
+  const hasText = extractedText && extractedText.trim() !== '';
 
   return (
-    <div className="w-full max-w-2xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200 animate-fade-in">
-       {analysisType === 'report' ? <ReportResults /> : <ImageResults />}
+    <div className="mt-8 w-full max-w-4xl mx-auto bg-white p-8 rounded-xl shadow-lg border border-gray-200 animate-fade-in">
+      <h2 className="text-2xl font-bold text-gray-800 text-center mb-6">Analysis Results</h2>
 
-      <button
-        onClick={onReset}
-        className="w-full mt-8 bg-gray-500 text-white font-bold py-3 px-4 rounded-lg hover:bg-gray-600 transition-colors flex items-center justify-center"
-      >
-        <FiRefreshCw className="mr-2" />
-        Analyze Another
-      </button>
-      <p className="text-center text-xs text-gray-400 mt-4">Disclaimer: MediSage AI analysis is for informational purposes only and is not a substitute for professional medical advice.</p>
+      {hasAnalysis ? (
+        <>
+          <div className="mb-6">
+            <div className="flex items-center mb-3">
+              <FiCheckCircle className="h-6 w-6 text-green-500 mr-3" />
+              <h3 className="text-xl font-semibold text-gray-700">AI-Powered Summary</h3>
+            </div>
+            <p className="text-gray-600 bg-gray-50 p-4 rounded-lg border border-gray-200">
+              {analysis.summary}
+            </p>
+          </div>
+
+          {analysis.questions && analysis.questions.length > 0 && (
+            <div className="mb-6">
+              <div className="flex items-center mb-3">
+                <FiHelpCircle className="h-6 w-6 text-blue-500 mr-3" />
+                <h3 className="text-xl font-semibold text-gray-700">Suggested Questions for Your Doctor</h3>
+              </div>
+              <ul className="list-disc list-inside space-y-2 bg-gray-50 p-4 rounded-lg border border-gray-200">
+                {analysis.questions.map((q, index) => (
+                  <li key={index} className="text-gray-600">{q}</li>
+                ))}
+              </ul>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="text-center text-gray-500 bg-gray-50 p-4 rounded-lg border">
+          <FiAlertTriangle className="mx-auto h-8 w-8 text-yellow-500 mb-2" />
+          No AI summary was generated for this report.
+        </div>
+      )}
+
+      {hasText && (
+        <div>
+          <div className="flex items-center mb-3">
+            <FiFileText className="h-6 w-6 text-gray-500 mr-3" />
+            <h3 className="text-xl font-semibold text-gray-700">Extracted Text</h3>
+          </div>
+          <pre className="whitespace-pre-wrap bg-gray-900 text-white text-sm p-4 rounded-lg border border-gray-700 font-mono">
+            {extractedText}
+          </pre>
+        </div>
+      )}
     </div>
   );
 };
